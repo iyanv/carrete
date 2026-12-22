@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#16110d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Carrete">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" href="./icon-192.png">
+  <meta name="description" content="Carga un carrete en el móvil, dispara sin ver las fotos y descúbrelas cuando se revelen.">
+  <link rel="canonical" href="https://carrete.iyanvigil.es/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Carrete">
+  <meta property="og:title" content="Carrete — dispara ahora, mira después">
+  <meta property="og:description" content="Carga un carrete en el móvil, dispara sin ver las fotos y descúbrelas cuando se revelen.">
+  <meta property="og:url" content="https://carrete.iyanvigil.es/">
+  <meta property="og:image" content="https://carrete.iyanvigil.es/og-carrete.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Carretes de película Gold 200 y 800T junto al texto Carrete: dispara ahora, mira después">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Carrete — dispara ahora, mira después">
+  <meta name="twitter:description" content="Carga un carrete en el móvil, dispara sin ver las fotos y descúbrelas cuando se revelen.">
+  <meta name="twitter:image" content="https://carrete.iyanvigil.es/og-carrete.jpg">
+  <title>Carrete</title>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    // Si la app no llega a pintar, que el error se vea en pantalla en vez de un fondo vacío.
+    (function () {
+      function show(msg) {
+        var a = document.getElementById('app');
+        if (!a || a.firstChild) return;
+        var p = document.createElement('pre');
+        p.style.cssText = 'padding:24px;color:#e8a93a;white-space:pre-wrap;word-break:break-all;font:13px/1.5 monospace';
+        p.textContent = 'Carrete no pudo arrancar.\n' + msg + '\n\n' + navigator.userAgent;
+        a.appendChild(p);
+      }
+      addEventListener('error', function (e) { show((e.message || 'error') + '\n' + (e.filename || '') + ':' + (e.lineno || '')); });
+      addEventListener('unhandledrejection', function (e) { show(String(e.reason && (e.reason.stack || e.reason))); });
+      setTimeout(function () { show('Sin error: la app no pintó nada en 4 s.'); }, 4000);
+    })();
+  </script>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

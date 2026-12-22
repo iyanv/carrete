@@ -1,0 +1,14 @@
+/*
+  Referrer-Policy: no-referrer
+/sw.js
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/films/*
+  Cache-Control: public, max-age=604800
+/luts/*
+  Cache-Control: public, max-age=604800

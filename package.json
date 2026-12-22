@@ -1,0 +1,25 @@
+{
+  "name": "carrete",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "art": "python scripts/art.py",
+    "shots": "node scripts/shots.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/courier-prime": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "fake-indexeddb": "^6.0.0",
+    "playwright-core": "^1.49.0",
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0",
+    "vitest": "^2.1.0"
+  }
+}

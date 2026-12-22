@@ -1,0 +1,27 @@
+// Capturas móviles del catálogo: estanterías, buscador, favoritas, ficha y créditos (390x844) + comprobación de que cabe sin scroll.
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ channel: 'chrome' });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+const p = await ctx.newPage();
+p.on('pageerror', (e) => console.log('[pageerror]', e.message));
+await p.goto('http://localhost:4173/'); await p.waitForSelector('.slide'); await p.waitForTimeout(600);
+const shot = (n) => p.screenshot({ path: `shots/${n}.png` });
+const chip = (t) => p.click(`.chip:has-text("${t}")`);
+await shot('c1-color');
+await chip('Diapositiva'); await p.waitForTimeout(500); await shot('c2-diapositiva');
+await chip('Blanco y negro'); await p.waitForTimeout(500); await shot('c3-blanco-y-negro');
+await chip('Cine'); await p.waitForTimeout(500); await shot('c4-cine');
+await p.fill('.search', 'kodachrome'); await p.waitForTimeout(500); await shot('c5-buscador');
+console.log('resultados "kodachrome":', await p.evaluate(() => [...document.querySelectorAll('.slide')].length / 3));
+await p.fill('.search', 'zzz'); await p.waitForTimeout(300); await shot('c6-sin-resultados');
+await p.fill('.search', ''); await chip('Favoritas'); await p.waitForTimeout(300); await shot('c7-favoritas-vacio');
+await chip('Color'); await p.waitForTimeout(400); await p.click('.star'); await p.waitForTimeout(100);
+await chip('Favoritas'); await p.waitForTimeout(400); await shot('c8-favoritas');
+console.log('favorita guardada:', await p.evaluate(() => localStorage.getItem('carrete.favs')));
+await chip('Color'); await p.waitForTimeout(300);
+const stats = await p.evaluate(() => { const g = (s) => document.querySelector(s).getBoundingClientRect(); return { btnBottom: Math.round(g('.info .glass-cta').bottom), vh: innerHeight, slides: document.querySelectorAll('.slide').length }; });
+console.log('estantería color:', JSON.stringify(stats));
+await p.click('.info .glass-cta'); await p.waitForSelector('.ficha'); await p.waitForTimeout(500); await shot('c9-ficha');
+await p.click('.lnk.back'); await p.waitForSelector('.slide');
+await p.evaluate(() => document.querySelector('.screen').scrollTo(0, 99999)); await p.click('text=Créditos y licencias'); await p.waitForSelector('.sheet'); await p.waitForTimeout(300); await shot('c10-creditos');
+await b.close();

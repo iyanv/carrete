@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Carrete · diagnóstico</title>
+<style>body{margin:0;padding:16px;background:#16110d;color:#e8a93a;font:13px/1.5 monospace}pre{white-space:pre-wrap;word-break:break-all}#app{display:none}</style></head>
+<body><button id="cp" style="font:700 16px monospace;padding:12px 16px;margin-bottom:12px;background:#e8a93a;color:#16110d;border:0">Copiar todo</button><pre id="out">Cargando diagnóstico…</pre><div id="app"></div>
+<script>
+// Página aparte, sin módulos ni CSS de la app: dice qué falla en este navegador. Texto plano.
+var out = document.getElementById('out'), lines = [];
+function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+window.addEventListener('error', function (e) { log('ERROR: ' + e.message + ' @' + (e.filename || '') + ':' + (e.lineno || '')); });
+window.addEventListener('unhandledrejection', function (e) { log('RECHAZO: ' + (e.reason && (e.reason.stack || e.reason))); });
+document.getElementById('cp').onclick = function () {
+  var t = out.textContent, b = this;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'Copiado'; }, function () {
+    var r = document.createRange(); r.selectNodeContents(out); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = 'Seleccionado: pulsa Copiar';
+  });
+};
+log('UA: ' + navigator.userAgent);
+log('Ventana: ' + innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio + 'x');
+var feats = { indexedDB: !!window.indexedDB, serviceWorker: !!navigator.serviceWorker, createImageBitmap: !!window.createImageBitmap, getUserMedia: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), storage: !!(navigator.storage && navigator.storage.estimate), clipboard: !!navigator.clipboard };
+try { var gl = document.createElement('canvas').getContext('webgl2'); feats.webgl2 = !!gl; } catch (e) { feats.webgl2 = 'error ' + e.message; }
+log('APIs: ' + JSON.stringify(feats));
+try { log('CSS: ' + JSON.stringify({ inset: CSS.supports('inset', '0'), aspectRatio: CSS.supports('aspect-ratio', '1'), gapFlex: CSS.supports('gap', '1px'), env: CSS.supports('padding-top', 'env(safe-area-inset-top)') })); } catch (e) { log('CSS.supports falla: ' + e.message); }
+log('Standalone: ' + (navigator.standalone === true));
+// ¿Algo (extensión, bloqueador) ha envuelto funciones nativas del navegador?
+function src(f) { try { return Function.prototype.toString.call(f); } catch (e) { return 'ilegible: ' + e.message; } }
+var nat = {
+  'Array[Symbol.iterator]': Array.prototype[Symbol.iterator], 'Array.map': Array.prototype.map, 'Array.slice': Array.prototype.slice,
+  'ArrayIterator.next': Object.getPrototypeOf([][Symbol.iterator]()).next, 'Function.apply': Function.prototype.apply, 'Function.call': Function.prototype.call,
+  'Reflect.apply': Reflect.apply, 'Element.append': Element.prototype.append, 'Node.appendChild': Node.prototype.appendChild,
+  'Object.entries': Object.entries, 'Promise.then': Promise.prototype.then, 'document.createElement': document.createElement
+};
+var wrapped = [];
+for (var k in nat) { var t = src(nat[k]); if (!/\[native code\]/.test(t)) wrapped.push(k + ' = ' + t.slice(0, 160).replace(/\s+/g, ' ')); }
+log('Nativos envueltos: ' + (wrapped.length ? '\n  ' + wrapped.join('\n  ') : 'ninguno'));
+function test(name, fn) { try { fn(); log('prueba ' + name + ': ok'); } catch (e) { log('prueba ' + name + ': FALLA ' + e.name + ': ' + e.message); } }
+test('for-of', function () { for (var a of [1, 2]) {} });
+test('spread', function () { var x = [...[1, 2], 3]; });
+test('rest+for-of (como h())', function () { (function (...kids) { for (const c of kids) {} })(1, 2); });
+test('append(nodo, texto)', function () { document.createElement('div').append(document.createElement('span'), 'x'); });
+test('Object.entries+for-of', function () { for (const [k, v] of Object.entries({ a: 1 })) {} });
+test('classList/setAttribute', function () { var d = document.createElement('button'); d.className = 'a'; d.setAttribute('style', 'x:1'); d.addEventListener('click', function () {}); });
+(async function () {
+  try {
+    var html = await (await fetch('./index.html', { cache: 'no-store' })).text();
+    var js = (html.match(/<script type="module"[^>]*src="([^"]+)"/) || [])[1], css = (html.match(/<link rel="stylesheet"[^>]*href="([^"]+)"/) || [])[1];
+    log('index: ' + html.length + ' bytes, js=' + js + ' css=' + css);
+    if (css) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css; document.head.appendChild(l); }
+    var r = await fetch(js); log('js: HTTP ' + r.status + ' ' + r.headers.get('content-type') + ' ' + (await r.text()).length + ' bytes');
+    if ('serviceWorker' in navigator) { var regs = await navigator.serviceWorker.getRegistrations(); log('service workers: ' + regs.length); }
+    log('Importando la app…');
+    await import(js);
+    await new Promise(function (r) { setTimeout(r, 1500); });
+    var app = document.getElementById('app'), m = app.firstElementChild;
+    log('Tras arrancar: #app tiene ' + app.children.length + ' hijo(s), ' + app.innerHTML.length + ' bytes de HTML');
+    if (m) {
+      m.parentNode.style.display = 'block';
+      var cs = getComputedStyle(m), r2 = m.getBoundingClientRect();
+      log('main: ' + Math.round(r2.width) + 'x' + Math.round(r2.height) + ' pos=' + cs.position + ' display=' + cs.display + ' opacity=' + cs.opacity + ' visibility=' + cs.visibility + ' color=' + cs.color);
+      var b = getComputedStyle(document.body); log('body: pos=' + b.position + ' ' + document.body.getBoundingClientRect().width + 'x' + document.body.getBoundingClientRect().height + ' overflow=' + b.overflow);
+      var h1 = m.querySelector('h1'); if (h1) { var c1 = getComputedStyle(h1); log('h1: ' + Math.round(h1.getBoundingClientRect().height) + 'px alto, font=' + c1.fontFamily + ' color=' + c1.color); }
+    }
+    log('FIN');
+    // El CSS de la app bloquea selección y scroll (body fijo): se anula aquí, ya medido, para poder copiar el texto
+    var fix = document.createElement('style');
+    fix.textContent = 'html,body,pre,button{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}body{position:static!important;overflow:auto!important;height:auto!important}';
+    document.head.appendChild(fix);
+  } catch (e) { log('FALLO: ' + (e && e.name) + ': ' + (e && e.message) + '\n' + (e && e.stack)); }
+})();
+</script></body></html>
