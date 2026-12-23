@@ -16,7 +16,7 @@ Nació como un experimento personal: me gustaba la idea de recuperar la espera y
 
 1. **Estantería.** Eliges entre ocho películas, cada una con su carácter: Gold 200, Portra 160, Ultra 400, Color 800, 800T, TX 400, D3200 y Caducado 200.
 2. **Carga.** Decides cuántas fotos tiene el carrete (12, 24 o 36) y cuánto tardará en revelarse: de inmediato, 1 hora, 24 horas o 3 días.
-3. **Disparo a ciegas.** La cámara no te enseña lo que has hecho. Solo hay un contador que baja.
+3. **Disparo a ciegas.** La cámara no te enseña lo que has hecho. Solo hay un contador que baja. Tienes cuadrícula de tercios y flash (con la linterna, donde el navegador lo permite), sin zoom. Como en un carrete, una foto hecha con el móvil tumbado sale girada 90°.
 4. **Laboratorio.** Cuando acaba el tiempo, entregas el carrete y lo ves revelarse foto a foto.
 5. **Hoja de contactos.** Un carrete revelado se puede ver como una tira de negativos, con todas las fotos juntas.
 6. **Exportación.** Guardas las fotos o la hoja de contactos como JPEG: con Compartir o con Descargar, según lo que permita tu navegador.
