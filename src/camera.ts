@@ -4,11 +4,9 @@ export class CamError extends Error { constructor(public kind: CamErrorKind, msg
 
 export interface Cam {
   torch: boolean;
-  zoom: { min: number; max: number; step: number } | null;
   setTorch(on: boolean): Promise<void>;
-  setZoom(z: number): Promise<void>;
   focusAt(x: number, y: number): Promise<boolean>;
-  grab(): Promise<Blob>;
+  grab(turn?: number): Promise<Blob>;
   luma(): Promise<number | null>;
   isBlack(): Promise<boolean>;
   healthy(): boolean;
@@ -50,6 +48,15 @@ export async function acquire(gum: GUM): Promise<{ stream: MediaStream; level: s
     }
   }
   throw last;
+}
+
+/**
+ * Grados a girar el fotograma antes de guardarlo. Como en un carrete, la foto va en las coordenadas de la cámara, no del mundo:
+ * hecha con el móvil tumbado queda girada 90°. `turn` = contragiro de la pantalla (0 si el navegador no la ha girado).
+ */
+export function saveRotation(w: number, h: number, portraitUI: boolean, turn: number, angle: number): number {
+  if (turn && w > h) return -turn;
+  return (w > h) === portraitUI ? (angle === 270 ? -90 : 90) : 0;
 }
 
 export async function openCamera(video: HTMLVideoElement): Promise<Cam> {
@@ -100,25 +107,21 @@ export async function openCamera(video: HTMLVideoElement): Promise<Cam> {
   return {
     luma,
     torch: !!caps.torch,
-    zoom: zc && zc.max > zc.min ? { min: zc.min, max: zc.max, step: zc.step || 0.1 } : null,
     async setTorch(on) {
       await apply({ torch: on });
       // «advanced» no rechaza lo que no puede cumplir: se comprueba lo que quedó aplicado
       if (on && (track.getSettings?.() as { torch?: boolean } | undefined)?.torch === false) throw new Error('torch');
     },
-    setZoom: (z) => apply({ zoom: z }),
     async focusAt(x, y) {
       if (!caps.focusMode && !('pointsOfInterest' in (track.getSettings?.() ?? {}))) return false;
       try { await apply({ pointsOfInterest: [{ x, y }], focusMode: 'single-shot', exposureMode: 'single-shot' }); return true; }
       catch { return false; }
     },
-    async grab() {
+    async grab(turn = 0) {
       const t0 = performance.now();
       const w = video.videoWidth, h = video.videoHeight;
       if (!w || !h) throw new Error('El vídeo aún no está listo');
-      // Si el visor está en vertical y el flujo llega apaisado (o al revés), girar según el dispositivo
-      const portraitUI = innerHeight > innerWidth;
-      const rot = (w > h) === portraitUI ? ((screen.orientation?.angle ?? 0) === 270 ? -90 : 90) : 0;
+      const rot = saveRotation(w, h, innerHeight > innerWidth, turn, screen.orientation?.angle ?? 0);
       // Se guarda como mucho a MAX_SAVED_EDGE de lado largo; si el track entrega menos, no se escala hacia arriba
       const k = Math.min(1, MAX_SAVED_EDGE / Math.max(w, h)), sw = Math.round(w * k), sh = Math.round(h * k);
       // Instantánea inmediata del fotograma (sin reescalar aquí: pedir el resize al crear el bitmap cuesta más) y el resto en un worker

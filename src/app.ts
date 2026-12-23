@@ -274,7 +274,7 @@ async function camera(id: string) {
   screen('cam', (el) => {
     let cam: Cam | null = null, want = false, retries = 0, sound = localStorage.getItem('carrete.sound') !== '0';
     let flash = flashMode(localStorage.getItem('carrete.flash')), grid = localStorage.getItem('carrete.grid') === '1';
-    const shooter = createShooter({ reel: reel!, save: saveShot, grab: () => grabWithFlash(cam!, flash, {
+    const shooter = createShooter({ reel: reel!, save: saveShot, grab: () => grabWithFlash({ ...cam!, grab: () => cam!.grab(turn) }, flash, {
       // Deja que Safari pinte el contador y el obturador antes de empezar la captura (la copia del fotograma puede bloquear el hilo)
       shutter: () => { blades(); if (sound) click(); return afterPaint(); },
       failed: () => say('El flash no se ha encendido. La foto se hace sin él.'),
@@ -310,11 +310,10 @@ async function camera(id: string) {
     const gridBtn = h('button', { class: 'side' + (grid ? ' on' : ''), 'aria-label': 'Cuadrícula', 'aria-pressed': String(grid), onclick: () => {
       grid = !grid; thirds.hidden = !grid; gridBtn.classList.toggle('on', grid); gridBtn.setAttribute('aria-pressed', String(grid)); localStorage.setItem('carrete.grid', grid ? '1' : '0');
     } }, icon('grid'));
-    const zoom = h('input', { type: 'range', class: 'zoom', hidden: true, 'aria-label': 'Zoom', oninput: () => cam?.setZoom(+zoom.value).catch(() => {}) });
     const snd = h('button', { class: 'side' + (sound ? ' on' : ''), 'aria-label': 'Sonido del obturador', 'aria-pressed': String(sound), onclick: () => { sound = !sound; snd.classList.toggle('on', sound); snd.setAttribute('aria-pressed', String(sound)); localStorage.setItem('carrete.sound', sound ? '1' : '0'); } }, icon('sound'));
     const shutter = h('button', { class: 'shutter', 'aria-label': 'Disparar', disabled: true, onpointerdown: () => fire(), onclick: (e: MouseEvent) => { if (e.detail === 0) fire(); } }); // al tocar (no al soltar); click sólo para teclado/accesibilidad
     const hit = h('div', { class: 'hit' }, thirds);
-    const win = h('div', { class: 'window' }, video, hit, ring, fx, osd, gate);
+    const win = h('div', { class: 'window' }, video, hit, ring, fx);
 
     // Como una cámara física: si el navegador gira la página, la trasera se contragira y no cambia nada.
     let turn = 0;
@@ -340,14 +339,14 @@ async function camera(id: string) {
     });
 
     async function open() {
+      // donde el navegador lo admite (Android a pantalla completa, o Safari con la función experimental), la página ni se mueve
+      (window.screen.orientation as { lock?: (o: string) => Promise<void> })?.lock?.('portrait').catch(() => {});
       want = true; gateBtn.disabled = true; msg.textContent = ''; copyBtn.hidden = true; warmClick(); idle(warmEncoder);
       try {
         cam?.stop();
         cam = await openCamera(video);
         gate.hidden = true; shutter.disabled = false;
         paintFlash();
-        if (cam.zoom) { zoom.min = String(cam.zoom.min); zoom.max = String(cam.zoom.max); zoom.step = String(cam.zoom.step); zoom.value = String(cam.zoom.min); zoom.hidden = false; }
-        else zoom.hidden = true;
         cam.onEnded(() => { if (want && !document.hidden) setTimeout(open, 400); });
         watchBlack(cam);
       } catch (e) {
@@ -412,9 +411,8 @@ async function camera(id: string) {
         h('div', {}, flashBtn),
         h('div', { class: 'lcd', 'aria-label': 'Fotos restantes' }, h('small', {}, 'QUEDAN'), count),
         h('div', {}, gridBtn, h('button', { class: 'side', 'aria-label': 'Opciones del carrete', onclick: more }, icon('more')))),
-      h('div', { class: 'visor' }, win),
+      h('div', { class: 'visor' }, win, osd, gate),
       h('div', { class: 'loaded', style: boxStyle(film), 'aria-label': `Carrete cargado: ${film.name}` }, h('i'), h('small', {}, 'CARRETE'), h('b', {}, film.name)),
-      zoom,
       h('div', { class: 'controls' }, h('button', { class: 'side exit', 'aria-label': 'Salir', onclick: shelf }, icon('back')), shutter, snd));
     onOri();
     return () => { want = false; clearInterval(watchdog); clearTimeout(osdT); document.removeEventListener('visibilitychange', onVis); removeEventListener('orientationchange', onOri); removeEventListener('resize', onOri); cam?.stop(); };

@@ -77,8 +77,8 @@ footer { color: var(--dim); font-size: .75rem; text-align: center; padding-top: 
 .lcd { display: grid; justify-items: center; min-width: 52px; background: #1c1c1f; border-radius: 10px; overflow: hidden; }
 .lcd small { align-self: stretch; text-align: center; background: var(--safe); font: 700 .55rem var(--display); letter-spacing: .12em; padding: 1px 6px; }
 .lcd-n { will-change: transform, opacity; font: 700 1.6rem/1.25 var(--display); font-variant-numeric: tabular-nums; }
-.visor { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
-.window { position: relative; width: 100%; height: 100%; width: min(100cqw, 100cqh * var(--ar, .75)); height: min(100cqh, 100cqw / var(--ar, .75));
+.visor { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+.window { position: relative; width: 68%; height: 68%; width: min(68cqw, 68cqh * var(--ar, .75)); height: min(68cqh, 68cqw / var(--ar, .75));
   background: #000; border-radius: 6px; overflow: hidden; container-type: size; }
 .window video { width: 100%; height: 100%; object-fit: contain; display: block; }
 [data-turn="90"] .window video, [data-turn="-90"] .window video { position: absolute; left: 50%; top: 50%; width: 100cqh; height: 100cqw; transform: translate(-50%, -50%) rotate(-90deg); }
@@ -117,7 +117,6 @@ footer { color: var(--dim); font-size: .75rem; text-align: center; padding-top: 
 .side { justify-self: start; display: grid; place-items: center; width: 52px; height: 52px; color: var(--dim); border: 2px solid var(--line); }
 .controls .side:last-child { justify-self: end; }
 .side.on { color: var(--amber); border-color: var(--amber); }
-.zoom { width: 100%; accent-color: var(--amber); }
 /* laboratorio */
 .envelope { position: relative; background: #d8c79e; color: var(--ink); padding: 38px 20px 22px; display: grid; gap: 6px; box-shadow: 0 10px 24px #0008; border-top: 10px solid var(--c); font-family: var(--type); }
 .envelope .flap { position: absolute; top: 0; left: 0; right: 0; height: 38px; background: #cbb887; clip-path: polygon(0 0, 100% 0, 50% 100%); }
