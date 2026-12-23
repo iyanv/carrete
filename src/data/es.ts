@@ -7,5 +7,5 @@ export const ES: Record<string, [string, string]> = {
   portra160: ['Grano fino y tonos de piel naturales', 'Retratos con buena luz y moda'],
   superia800: ['Velocidad para interiores con color de Fuji', 'Fiestas y espacios cerrados'],
   delta3200: ['Se mete en lo oscuro', 'Noche y luz mínima'],
-  ultramax400: ['Kodak cálida y brillante para el día a día', 'Viajes, calle y luz diurna'],
+  ultramax400: ['Cálida y brillante para el día a día', 'Viajes, calle y luz diurna'],
 };
