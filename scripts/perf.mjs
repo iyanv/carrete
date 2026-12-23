@@ -60,7 +60,7 @@ await p.click('.chip >> nth=1'); await p.waitForTimeout(400);
 await rec('entrar-config', async () => { await p.click('.info .glass-cta'); await p.waitForSelector('.btn.big'); }, 900);
 await rec('abrir-camara', async () => { await p.click('.btn.big'); await p.waitForSelector('.cam'); await p.click('.gate .btn'); await p.waitForSelector('.gate', { state: 'hidden', timeout: 10000 }); }, 1500);
 await rec('obturador-x3', async () => { for (let i = 0; i < 3; i++) { await p.tap('.shutter'); await p.waitForTimeout(700); } }, 800);
-await p.click('.plate .lnk'); await p.waitForSelector('.slip'); await p.waitForTimeout(500);
+await p.click('.cam .exit'); await p.waitForSelector('.slip'); await p.waitForTimeout(500);
 await rec('lab-sobre', async () => { await p.click('.slip.waiting'); await p.waitForSelector('.envelope'); }, 1200);
 await p.click('.lnk.back'); await p.click('.slip.ready'); await p.waitForSelector('.btn.safe:not([hidden])');
 const tDev = Date.now();

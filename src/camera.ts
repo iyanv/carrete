@@ -9,6 +9,7 @@ export interface Cam {
   setZoom(z: number): Promise<void>;
   focusAt(x: number, y: number): Promise<boolean>;
   grab(): Promise<Blob>;
+  luma(): Promise<number | null>;
   isBlack(): Promise<boolean>;
   healthy(): boolean;
   onEnded(fn: () => void): void;
@@ -86,10 +87,25 @@ export async function openCamera(video: HTMLVideoElement): Promise<Cam> {
   const pctx = probe.getContext('2d')!; // sin willReadFrequently: el lienzo en CPU obligaba a bajar el fotograma completo del vídeo para mirar 8x8 píxeles
   const apply = (c: Record<string, unknown>) => track.applyConstraints({ advanced: [c as MediaTrackConstraintSet] });
 
+  async function luma(): Promise<number | null> {
+    if (!video.videoWidth) return null;
+    // el bitmap de 8x8 lo reescala el navegador fuera del hilo principal; dibujar el vídeo entero en un canvas bloqueaba ~200 ms
+    const bmp = await createImageBitmap(video, { resizeWidth: 8, resizeHeight: 8, resizeQuality: 'low' }).catch(() => null);
+    if (!bmp) { pctx.drawImage(video, 0, 0, 8, 8); } else { pctx.drawImage(bmp, 0, 0); bmp.close(); }
+    const d = pctx.getImageData(0, 0, 8, 8).data;
+    let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2];
+    return s / 192;
+  }
+
   return {
+    luma,
     torch: !!caps.torch,
     zoom: zc && zc.max > zc.min ? { min: zc.min, max: zc.max, step: zc.step || 0.1 } : null,
-    setTorch: (on) => apply({ torch: on }),
+    async setTorch(on) {
+      await apply({ torch: on });
+      // «advanced» no rechaza lo que no puede cumplir: se comprueba lo que quedó aplicado
+      if (on && (track.getSettings?.() as { torch?: boolean } | undefined)?.torch === false) throw new Error('torch');
+    },
     setZoom: (z) => apply({ zoom: z }),
     async focusAt(x, y) {
       if (!caps.focusMode && !('pointsOfInterest' in (track.getSettings?.() ?? {}))) return false;
@@ -128,15 +144,7 @@ export async function openCamera(video: HTMLVideoElement): Promise<Cam> {
       diag.capture = { bytes: out.size, w: cw, h: ch, fromW: rot ? h : w, fromH: rot ? w : h, ms: Math.round(performance.now() - t0), via };
       return out;
     },
-    async isBlack() {
-      if (!video.videoWidth) return true;
-      // el bitmap de 8x8 lo reescala el navegador fuera del hilo principal; dibujar el vídeo entero en un canvas bloqueaba ~200 ms
-      const bmp = await createImageBitmap(video, { resizeWidth: 8, resizeHeight: 8, resizeQuality: 'low' }).catch(() => null);
-      if (!bmp) { pctx.drawImage(video, 0, 0, 8, 8); } else { pctx.drawImage(bmp, 0, 0); bmp.close(); }
-      const d = pctx.getImageData(0, 0, 8, 8).data;
-      let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2];
-      return s === 0;
-    },
+    async isBlack() { const l = await luma(); return l === null || l === 0; },
     healthy() {
       const adv = video.currentTime !== lastT; lastT = video.currentTime;
       return track.readyState === 'live' && adv && !video.ended;

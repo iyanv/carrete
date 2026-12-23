@@ -27,7 +27,7 @@ await shot('3-camara');
 for (let i = 0; i < 2; i++) { await page.tap('.shutter'); await page.waitForTimeout(900); }
 const left = await page.textContent('.lcd-n');
 console.log('contador tras 2 disparos (esperado 10):', left);
-await page.click('.plate .lnk'); await page.waitForSelector('h1');
+await page.click('.cam .exit'); await page.waitForSelector('h1');
 await page.locator('h1').dispatchEvent('pointerdown'); await page.waitForTimeout(1000);
 await page.waitForSelector('.diag'); await shot('6-diagnostico'); console.log((await page.textContent('.diag')).replace(/User agent.*\n/, ''));
 await page.click('.modal >> text=Cerrar');
